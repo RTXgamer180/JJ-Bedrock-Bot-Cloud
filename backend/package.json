@@ -1,0 +1,15 @@
+{
+  "name": "jj-bedrock-bot-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bedboo": "workspace:*",
+    "express": "^5.1.0",
+    "mineflayer-pathfinder": "2.4.5",
+    "ws": "^8.18.3"
+  }
+}
