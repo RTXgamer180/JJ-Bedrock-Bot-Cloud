@@ -223,10 +223,7 @@
     if (names.includes(current)) select.value = current;
   }
   function updateClock() {
-    if (!sessionStartedAt) return;
-    const remaining = Math.max(0, sessionLimitSeconds - Math.floor((Date.now() - sessionStartedAt)/1000));
-    $('timerLabel').textContent = Math.floor(remaining/60) + ':' + String(remaining%60).padStart(2,'0') + ' remaining';
-  }
+  updateClock().
 
   const canvas = $('radar');
   const ctx = canvas.getContext('2d');
