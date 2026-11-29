@@ -2,4 +2,4 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT/.bedboo"
-pnpm --filter jj-bedrock-bot-cloud start
+exec corepack pnpm --filter jj-bedrock-bot-cloud start
