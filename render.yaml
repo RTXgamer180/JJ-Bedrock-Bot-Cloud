@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: jj-bedrock-bot-cloud
+    runtime: node
+    plan: free
+    buildCommand: bash scripts/bootstrap-bedboo.sh
+    startCommand: bash scripts/start-bedboo.sh
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: MAX_SESSIONS
+        value: "2"
+      - key: SESSION_LIMIT_MS
+        value: "600000"
+      - key: HEARTBEAT_TIMEOUT_MS
+        value: "22000"
+      - key: ALLOWED_SERVER_PORTS
+        value: "19132"
+      - key: FRONTEND_ORIGINS
+        value: "https://rtxgamer180.github.io"
+      - key: ALLOWED_SERVER_HOSTS
+        sync: false

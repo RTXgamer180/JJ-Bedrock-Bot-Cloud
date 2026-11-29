@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10131c">
+  <meta name="description" content="Temporary browser controller for an owner-approved Minecraft Bedrock bot session.">
+  <title>JJ Bedrock Bot Cloud</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark">JJ</div>
+      <div class="brand-copy">
+        <p class="eyebrow">TEMPORARY BEDROCK SESSIONS</p>
+        <h1>Bedrock Bot Cloud</h1>
+      </div>
+      <div class="service-pill" id="servicePill"><span class="dot"></span><span id="serviceText">Checking service</span></div>
+    </header>
+
+    <section class="hero panel">
+      <div>
+        <p class="eyebrow">YOUR SESSION. YOUR CONTROLS.</p>
+        <h2>Bring a bot into<br><span>your Bedrock world.</span></h2>
+        <p class="hero-copy">A temporary bot session controlled from this browser. No account or app database.</p>
+      </div>
+      <div class="hero-orb" aria-hidden="true"><div class="orb-ring"></div><div class="orb-core">⛏</div></div>
+    </section>
+
+    <section class="panel setup-panel" id="setupPanel">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 / CONNECTION</p><h2>Start a session</h2></div>
+        <span class="tag">ONE BOT · TEMPORARY</span>
+      </div>
+      <div class="field-grid">
+        <label class="field field-wide">Server address
+          <input id="host" autocomplete="url" spellcheck="false" placeholder="play.example.net" maxlength="253">
+        </label>
+        <label class="field">Port
+          <input id="port" inputmode="numeric" type="number" min="1" max="65535" value="19132">
+        </label>
+        <label class="field">Bedrock server version
+          <select id="version">
+            <option value="1.26.60" selected>1.26.60</option>
+            <option value="1.26.51">1.26.51</option>
+            <option value="1.26.45">1.26.45</option>
+            <option value="1.26.40">1.26.40</option>
+          </select>
+        </label>
+      </div>
+      <div class="notice"><span class="notice-icon">i</span><p><strong>Server-owner permission required.</strong> The backend only connects to hosts explicitly allowlisted by its operator. The bot signs in with a Microsoft account using Microsoft's official one-time device-code flow; this site never asks for your password.</p></div>
+      <label class="confirm-row"><input id="permission" type="checkbox"><span>I own this server or have permission from its owner to connect this temporary bot.</span></label>
+      <button class="primary-button" id="connectButton" type="button"><span>Launch bot session</span><span class="button-arrow">↗</span></button>
+      <p class="fineprint" id="setupHint">A session ends when this page disconnects, its heartbeat expires, or its time limit is reached.</p>
+    </section>
+
+    <section class="panel session-panel hidden" id="sessionPanel">
+      <div class="section-heading">
+        <div><p class="eyebrow">02 / LIVE SESSION</p><h2 id="botTitle">Bot session</h2></div>
+        <span class="session-state" id="sessionState"><span class="dot"></span> Connecting</span>
+      </div>
+      <div class="session-meta">
+        <span id="serverLabel">Server —</span><span id="timerLabel">10:00 session limit</span>
+      </div>
+      <div class="auth-panel hidden" id="authPanel">
+        <div class="auth-label">MICROSOFT SIGN-IN REQUIRED</div>
+        <p id="authMessage">Open Microsoft’s official sign-in page and enter this one-time code.</p>
+        <div class="auth-code" id="authCode">••••-••••</div>
+        <a id="authLink" href="https://microsoft.com/link" target="_blank" rel="noopener noreferrer">Open Microsoft sign-in ↗</a>
+        <p class="auth-warning">Only enter the code on the official Microsoft website. Never enter your password on this controller page.</p>
+      </div>
+      <div class="world-card">
+        <div class="world-topline"><span>WORLD RADAR</span><span class="radar-note">Nearby player markers · not a camera</span></div>
+        <canvas id="radar" width="640" height="340" aria-label="Top-down nearby player radar"></canvas>
+        <div class="coordinate-row">
+          <div><small>X</small><strong id="coordX">—</strong></div>
+          <div><small>Y</small><strong id="coordY">—</strong></div>
+          <div><small>Z</small><strong id="coordZ">—</strong></div>
+          <div><small>HEALTH</small><strong id="health">—</strong></div>
+        </div>
+      </div>
+
+      <div class="control-grid">
+        <section class="control-card">
+          <div class="card-heading"><div><p class="eyebrow">03 / MOVEMENT</p><h3>Joystick</h3></div><span class="mini-tag">HOLD TO MOVE</span></div>
+          <div class="stick-wrap">
+            <div class="stick" id="stick" aria-label="Movement joystick" role="application" tabindex="0">
+              <div class="stick-cross horizontal"></div><div class="stick-cross vertical"></div>
+              <div class="stick-knob" id="stickKnob"></div>
+            </div>
+          </div>
+          <div class="movement-actions">
+            <button class="action-button" id="jumpButton" type="button">↑ Jump</button>
+            <button class="action-button toggle-button" id="sprintButton" type="button" aria-pressed="false">Sprint</button>
+            <button class="action-button toggle-button" id="sneakButton" type="button" aria-pressed="false">Sneak</button>
+          </div>
+        </section>
+
+        <section class="control-card follow-card">
+          <div class="card-heading"><div><p class="eyebrow">04 / PLAYER</p><h3>Follow</h3></div><span class="mini-tag">PATHFINDING</span></div>
+          <label class="field">Player name
+            <select id="followPlayer"><option value="">Waiting for players…</option></select>
+          </label>
+          <button class="secondary-button" id="followButton" type="button">Follow selected player</button>
+          <button class="ghost-button" id="stopFollowButton" type="button">Stop following</button>
+          <p class="fineprint">The player must be visible to the bot and pathfinding must be able to reach them.</p>
+        </section>
+      </div>
+
+      <section class="control-card chat-card">
+        <div class="card-heading"><div><p class="eyebrow">05 / MESSAGES</p><h3>Server chat</h3></div><span class="mini-tag">LIVE</span></div>
+        <div class="chat-log" id="chatLog" aria-live="polite"><div class="chat-empty">Chat will appear here after the bot joins.</div></div>
+        <form class="chat-form" id="chatForm"><input id="chatInput" maxlength="200" autocomplete="off" placeholder="Write a chat message…"><button type="submit" aria-label="Send chat">Send ↗</button></form>
+      </section>
+
+      <button class="stop-button" id="stopButton" type="button">Stop bot & close session</button>
+      <p class="fineprint centered">Closing this page stops the bot after the connection closes or the server heartbeat timeout expires.</p>
+    </section>
+
+    <footer class="footer"><span>JJ BEDROCK BOT CLOUD</span><span>Session-only · No app database</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
