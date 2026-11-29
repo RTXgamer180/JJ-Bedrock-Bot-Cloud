@@ -1,0 +1,48 @@
+
+name: Backend Check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check backend syntax
+        run: node --check backend/server.js
+
+      - name: Install backend
+        run: bash scripts/bootstrap-bedboo.sh
+
+      - name: Test backend startup
+        env:
+          PORT: 8080
+          ALLOWED_SERVER_HOSTS: localhost
+          FRONTEND_ORIGINS: http://localhost:8080
+        run: |
+          cd .bedboo
+          pnpm --filter jj-bedrock-bot-cloud start &
+          echo $! > ../backend.pid
+          cd ..
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          exit 1
