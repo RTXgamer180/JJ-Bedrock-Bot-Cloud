@@ -8,12 +8,11 @@
   let sessionClock = null;
   let sessionStartedAt = 0;
   let sessionLimitSeconds = 600;
-  let reconnecting = false;
   let toastTimer = null;
-  let lastSnapshot = null;
+  let socketOpenTimer = null;
+  const baseTabTitle = document.title || 'JJ Bedrock Bot Cloud';
   const pressed = new Set();
   const toggles = { sprint: false, sneak: false };
-  const players = new Set();
 
   function toast(message) {
     const el = $('toast');
@@ -61,10 +60,18 @@
     $('setupPanel').classList.add('hidden');
     $('sessionPanel').classList.remove('hidden');
   }
+  function resetSessionClock() {
+    clearInterval(sessionClock);
+    sessionClock = null;
+    sessionStartedAt = 0;
+    sessionLimitSeconds = 600;
+    $('timerLabel').textContent = '10:00 remaining';
+    document.title = baseTabTitle;
+  }
   function showSetup() {
     $('sessionPanel').classList.add('hidden');
     $('setupPanel').classList.remove('hidden');
-    clearInterval(sessionClock);
+    resetSessionClock();
     stopHeartbeat();
   }
   function updateToggleButtons() {
@@ -118,7 +125,7 @@
       $('connectButton').disabled = false;
       $('connectButton').querySelector('span').textContent = 'Launch bot session';
       setService(false, 'Backend unavailable');
-      toast('The free backend did not wake. Try again in a minute.');
+      toast('The backend did not respond. Check its deployment and try again.');
       return;
     }
     setService(true, 'Backend online');
@@ -131,7 +138,8 @@
       toast('Could not open the backend connection.'); return;
     }
     socket.addEventListener('open', () => {
-      reconnecting = false;
+      clearTimeout(socketOpenTimer);
+      socketOpenTimer = null;
       showSession();
       $('botTitle').textContent = 'Waiting for Microsoft sign-in';
       $('serverLabel').textContent = host + ':' + port;
@@ -144,8 +152,16 @@
       try { message = JSON.parse(event.data); } catch { return; }
       handleMessage(message);
     });
+    socketOpenTimer = setTimeout(() => {
+      if (socket && socket.readyState !== WebSocket.OPEN) {
+        toast('Backend connection timed out. Please try again.');
+        socket.close();
+      }
+    }, 15000);
     socket.addEventListener('error', () => toast('Backend WebSocket error. Check backend URL and deployment.'));
     socket.addEventListener('close', () => {
+      clearTimeout(socketOpenTimer);
+      socketOpenTimer = null;
       stopHeartbeat(); clearInputs();
       const hadSession = !$('sessionPanel').classList.contains('hidden');
       if (hadSession) {
@@ -157,7 +173,7 @@
       $('connectButton').disabled = false;
       $('connectButton').querySelector('span').textContent = 'Launch bot session';
       socket = null;
-      reconnecting = false;
+      resetSessionClock();
     });
   }
   function handleMessage(message) {
@@ -175,16 +191,24 @@
       if (message.state === 'spawned') {
         $('authPanel').classList.add('hidden');
         if (message.username) $('botTitle').textContent = message.username;
-        sessionStartedAt = Date.now();
-        sessionLimitSeconds = Number(message.sessionLimitSeconds || 600);
+        if (!sessionStartedAt) {
+          const suppliedLimit = Number(message.sessionLimitSeconds);
+          sessionLimitSeconds = Number.isFinite(suppliedLimit) && suppliedLimit > 0
+            ? Math.floor(suppliedLimit)
+            : 600;
+          sessionStartedAt = Date.now();
+          clearInterval(sessionClock);
+          sessionClock = setInterval(updateClock, 1000);
+          updateClock();
+        }
+      } else if (message.state === 'ended' || message.state === 'stopped' || message.state === 'error') {
+        document.title = 'JJ Bot | Resetting…';
         clearInterval(sessionClock);
-        sessionClock = setInterval(updateClock, 1000);
-        updateClock();
+        sessionClock = null;
       }
     } else if (message.type === 'chat') {
       addChat(message.username || 'SERVER', message.message || '', message.time || new Date().toLocaleTimeString());
     } else if (message.type === 'snapshot') {
-      lastSnapshot = message;
       updateSnapshot(message);
     } else if (message.type === 'players') {
       updatePlayers(message.players || []);
@@ -223,7 +247,19 @@
     if (names.includes(current)) select.value = current;
   }
   function updateClock() {
-  updateClock().
+    if (!sessionStartedAt) return;
+    const elapsed = Math.floor((Date.now() - sessionStartedAt) / 1000);
+    const remaining = Math.max(0, sessionLimitSeconds - elapsed);
+    const clockText = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
+    $('timerLabel').textContent = clockText + ' remaining';
+    document.title = remaining > 0
+      ? 'JJ Bot | ' + clockText + ' left'
+      : 'JJ Bot | Resetting…';
+    if (remaining === 0) {
+      clearInterval(sessionClock);
+      sessionClock = null;
+    }
+  }
 
   const canvas = $('radar');
   const ctx = canvas.getContext('2d');
@@ -288,6 +324,6 @@
     $('setupHint').textContent='Deploy the backend, then set BACKEND_URL in config.js.';
   } else {
     setService(true,'Backend configured');
-    $('setupHint').textContent='The free backend wakes when you launch a session. A session ends when this page disconnects or its time limit is reached.';
+    $('setupHint').textContent='The backend is configured. A session ends when this page disconnects or its time limit is reached.';
   }
 })();
