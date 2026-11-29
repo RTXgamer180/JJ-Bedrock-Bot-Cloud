@@ -1,0 +1,27 @@
+FIX THE BROKEN updateClock() FUNCTION IN app.js
+
+In app.js, find the broken function that currently looks like this:
+
+  function updateClock() {
+  updateClock().
+
+  const canvas = $('radar');
+
+Replace ONLY that broken function with the following complete function. Leave the following `const canvas = $('radar');` line in place after it.
+
+  function updateClock() {
+    const elapsedSeconds = Math.floor((Date.now() - sessionStartedAt) / 1000);
+    const remaining = Math.max(0, sessionLimitSeconds - elapsedSeconds);
+    const minutes = Math.floor(remaining / 60);
+    const seconds = remaining % 60;
+    const timeText = `${minutes}:${String(seconds).padStart(2, '0')}`;
+    $('timerLabel').textContent = `${timeText} remaining`;
+    document.title = `JJ Bot | ${timeText} left`;
+    if (remaining <= 0) clearInterval(sessionClock);
+  }
+
+Also add this one line inside showSetup(), after the existing clearInterval(sessionClock):
+
+    document.title = 'JJ Bedrock Bot Cloud';
+
+This restores the normal tab title when the session ends.
